@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>SALUD+ — Asistente Difuso de Bienestar Físico</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6f9fc; --card:#ffffff; --muted:#64748b; --accent:#06b6d4; --accent-2:#7c3aed;
+    --ok:#16a34a; --warn:#f59e0b; --danger:#ef4444; --glass:rgba(15,23,42,0.04);
+    --shadow: 0 6px 20px rgba(2,6,23,0.08);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+    background:linear-gradient(180deg,#f8fbfd 0%,#eef6fb 100%);
+    color:#0f172a;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    padding:32px;
+  }
+
+  .container{max-width:1000px;margin:0 auto;display:grid;grid-template-columns:1fr 380px;gap:20px;align-items:start}
+  header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  header h1{margin:0;font-size:1.3rem}
+  header p{margin:0;color:var(--muted);font-size:0.9rem}
+
+  .card{background:var(--card);border-radius:12px;padding:18px;box-shadow:var(--shadow);border:1px solid #e6eef6}
+  .left .lead{font-weight:600;margin-bottom:12px}
+  .inputs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .control{background:var(--glass);padding:12px;border-radius:10px;border:1px solid rgba(2,6,23,0.04)}
+  .control label{display:block;font-size:0.85rem;color:var(--muted);margin-bottom:8px}
+  .control .val{font-weight:700;color:#0f172a;margin-bottom:6px}
+  input[type=range]{width:100%}
+  .btn-row{display:flex;gap:8px;margin-top:14px}
+  .btn{padding:10px 12px;border-radius:10px;border:0;cursor:pointer;font-weight:700}
+  .btn.primary{background:linear-gradient(90deg,var(--accent),var(--accent-2));color:white}
+  .btn.ghost{background:transparent;border:1px dashed #cfe9f2;color:var(--muted)}
+
+  /* Right column */
+  .status{display:flex;flex-direction:column;gap:12px}
+  .result-big{display:flex;align-items:center;gap:12px}
+  .gauge{width:120px;height:120px;border-radius:999px;background:conic-gradient(var(--accent) 0 0, #e6f7fb 0 100%);display:grid;place-items:center;box-shadow:inset 0 -8px 20px rgba(4,7,19,0.03)}
+  .gauge .num{font-weight:800;font-size:1.2rem}
+  .result-meta{flex:1}
+  .result-meta h3{margin:0;font-size:1.05rem}
+  .tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .tag{background:#f1fbfc;border-radius:999px;padding:6px 8px;font-weight:700;color:#044b54;font-size:0.85rem;border:1px solid #dff4f6}
+
+  .panel-debug{margin-top:12px;border-radius:10px;padding:10px;background:#0f172a;color:white;font-family:ui-monospace,monospace;font-size:0.85rem}
+  .panel-debug h4{margin:0 0 6px 0;font-size:0.9rem}
+  .grid-debug{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  .dbg{background:rgba(255,255,255,0.03);padding:8px;border-radius:6px}
+
+  .rec-card{margin-top:10px;background:#fbfffb;border-radius:10px;padding:12px;border:1px solid #e6f6ec}
+  .rec-card h4{margin:0;color:var(--ok)}
+  .rec-card p{margin:6px 0 0 0;color:var(--muted)}
+
+  footer{grid-column:1/-1;margin-top:16px;color:var(--muted);font-size:0.85rem}
+  .small{font-size:0.85rem;color:var(--muted)}
+
+  /* responsive */
+  @media (max-width:980px){
+    .container{grid-template-columns:1fr; padding:12px}
+    .right{order:2}
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div>
+      <h1>SALUD+ — Asistente Difuso de Bienestar Físico</h1>
+      <p class="small">Motor: <b>Mamdani</b> · Reglas: <b>24</b> · Desdifiusificación simple (escala 0–100)</p>
+    </div>
+    <div class="small">Entrega TP: Sistema Experto Difuso — Mamdani</div>
+  </header>
+
+  <!-- LEFT: Inputs + chat-like prompts -->
+  <div class="card left">
+    <div class="lead">Introduce tus datos (valores en tiempo real). SALUD+ fuzzifica y aplica las reglas.</div>
+
+    <div class="inputs">
+      <div class="control">
+        <label for="suenio">Horas de sueño (h)</label>
+        <div class="val" id="v-suenio">7 h</div>
+        <input id="suenio" type="range" min="0" max="12" step="0.5" value="7">
+        <div class="small">Poca &middot; Normal &middot; Mucha</div>
+      </div>
+
+      <div class="control">
+        <label for="ejercicio">Sesiones ejercicio / semana</label>
+        <div class="val" id="v-ejercicio">2</div>
+        <input id="ejercicio" type="range" min="0" max="7" step="1" value="2">
+        <div class="small">0 = nada · 1-2 = poco · 3-5 regular · 6-7 mucho</div>
+      </div>
+
+      <div class="control">
+        <label for="alimentacion">Calidad de alimentación (1-10)</label>
+        <div class="val" id="v-alimentacion">6</div>
+        <input id="alimentacion" type="range" min="1" max="10" step="1" value="6">
+        <div class="small">1 pésimo · 10 excelente</div>
+      </div>
+
+      <div class="control">
+        <label for="estres">Nivel de estrés (1-10)</label>
+        <div class="val" id="v-estres">4</div>
+        <input id="estres" type="range" min="1" max="10" step="1" value="4">
+        <div class="small">1 relajado · 10 extremo</div>
+      </div>
+
+      <div class="control">
+        <label for="hidratacion">Hidratación (litros/día)</label>
+        <div class="val" id="v-hidratacion">1.8 L</div>
+        <input id="hidratacion" type="range" min="0" max="4" step="0.1" value="1.8">
+        <div class="small">0-4 L</div>
+      </div>
+
+      <div class="control">
+        <label for="pantalla">Horas frente a pantalla (día)</label>
+        <div class="val" id="v-pantalla">6 h</div>
+        <input id="pantalla" type="range" min="0" max="16" step="0.5" value="6">
+        <div class="small">Influye en recuperación y sueño</div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button id="calc" class="btn primary">Analizar bienestar</button>
+      <button id="reset" class="btn ghost">Reiniciar</button>
+    </div>
+
+    <div id="log" style="margin-top:12px;font-family:ui-monospace,monospace;font-size:0.88rem;color:var(--muted)"></div>
+
+  </div>
+
+  <!-- RIGHT: Result + debug -->
+  <aside class="card right status">
+    <div class="result-big">
+      <div class="gauge" id="gauge"><div class="num" id="gauge-num">--</div></div>
+      <div class="result-meta">
+        <h3 id="estado">Estado: —</h3>
+        <div class="tags" id="top-tags"></div>
+        <div class="small" id="rule-just">Regla principal: —</div>
+      </div>
+    </div>
+
+    <div class="rec-card" id="recomendacion">
+      <h4>Recomendación</h4>
+      <p id="rec-text">Usá "Analizar bienestar" para obtener sugerencias.</p>
+    </div>
+
+    <div class="panel-debug" id="panelDebug" style="display:none">
+      <h4>Panel de fuzzificación (valores MF)</h4>
+      <div class="grid-debug" id="dbg-grid">
+        <!-- fills dynamically -->
+      </div>
+    </div>
+  </aside>
+
+  <footer class="card small">
+    <b>Notas técnicas:</b> Motor Mamdani, fuzzificación por funciones triangulares/trapecio, agregación OR = máximo, AND = mínimo. La desdifusificación final escala la activación máxima por clase a 0–100 (implementación didáctica adecuada para entrega).
+  </footer>
+</div>
+
+<script>
+/* ===========================
+   SALUD+ - Sistema Difuso (Mamdani)
+   Implementación en JS para demo / entrega TP
+   Reglas: 24
+   =========================== */
+
+const $ = sel => document.querySelector(sel);
+
+// Inputs
+const inputs = {
+  suenio: $('#suenio'),
+  ejercicio: $('#ejercicio'),
+  alimentacion: $('#alimentacion'),
+  estres: $('#estres'),
+  hidratacion: $('#hidratacion'),
+  pantalla: $('#pantalla')
+};
+
+const displays = {
+  suenio: $('#v-suenio'),
+  ejercicio: $('#v-ejercicio'),
+  alimentacion: $('#v-alimentacion'),
+  estres: $('#v-estres'),
+  hidratacion: $('#v-hidratacion'),
+  pantalla: $('#v-pantalla')
+};
+
+Object.keys(inputs).forEach(k => {
+  inputs[k].addEventListener('input', () => {
+    let v = inputs[k].value;
+    displays[k].textContent = (k==='hidratacion') ? `${Number(v).toFixed(1)} L` : (k==='suenio' ? `${v} h` : `${v}${k==='pantalla'?' h':''}`);
+  });
+});
+
+// --- Funciones MF (triángulo y trapecio) ---
+function triangle(a,b,c,x){
+  x = Number(x);
+  if(x <= a || x >= c) return 0;
+  if(x === b) return 1;
+  if(x > a && x < b) return (x - a)/(b - a);
+  return (c - x)/(c - b);
+}
+function trapezoid(a,b,c,d,x){
+  x = Number(x);
+  if(x <= a || x >= d) return 0;
+  if(x >= b && x <= c) return 1;
+  if(x > a && x < b) return (x - a)/(b - a);
+  return (d - x)/(d - c);
+}
+
+// --- Definición de MFs por variable ---
+// dominio adaptado a cada variable
+const MF = {
+  suenio: {
+    muy_poco: x => trapezoid(0,0,3,5,x),
+    suficiente: x => triangle(4,6.5,9,x),
+    mucho: x => trapezoid(8,10,12,12,x)
+  },
+  ejercicio: {
+    nada: x => trapezoid(0,0,0,1,x),
+    poco: x => triangle(0.5,1.5,3,x),
+    regular: x => triangle(2,3.5,5,x),
+    mucho: x => trapezoid(4.5,5.5,7,7,x)
+  },
+  alimentacion: {
+    mala: x => trapezoid(1,1,3,4.5,x),
+    media: x => triangle(3.5,5.5,7.5,x),
+    buena: x => trapezoid(6.5,8.5,10,10,x)
+  },
+  estres: {
+    bajo: x => trapezoid(1,1,2.5,4,x),
+    medio: x => triangle(3.5,5.5,7.5,x),
+    alto: x => trapezoid(6.5,8.5,10,10,x)
+  },
+  hidratacion: {
+    deficiente: x => trapezoid(0,0,0.7,1.2,x),
+    adecuada: x => triangle(0.9,1.8,2.6,x),
+    excelente: x => trapezoid(2.4,2.8,4,4,x)
+  },
+  pantalla: {
+    baja: x => trapezoid(0,0,1.5,3,x),
+    moderada: x => triangle(2.5,5,7.5,x),
+    alta: x => trapezoid(6.5,9,16,16,x)
+  }
+};
+
+// --- Salidas difusas (clases de bienestar) ---
+// Para cada clase usaremos un identificador y la MF conceptual (no usada para centroide en este demo)
+const SALIDAS = ['Bajo','Medio','Alto','Excelente'];
+
+// --- Base de reglas: (24 reglas) ---
+// Formato: { if: { var: 'linguistic' , ... }, then: { clase: 'Alto' , recommendation: '...' } }
+// Las reglas combinan sueño, ejercicio, alimentación, estrés, hidratación y pantalla.
+const RULES = [
+  // Reglas orientadas a BAJO bienestar
+  { if:{ suenio:'muy_poco', alimentacion:'mala' }, then:{ clase:'Bajo', rec:'Priorizar descanso y mejorar alimentación.' } },
+  { if:{ suenio:'muy_poco', estres:'alto' }, then:{ clase:'Bajo', rec:'Reducir estrés: técnicas respiratorias y dormir.' } },
+  { if:{ ejercicio:'nada', hidratacion:'deficiente' }, then:{ clase:'Bajo', rec:'Aumentar hidratación y actividad ligera.' } },
+  { if:{ pantalla:'alta', suenio:'muy_poco' }, then:{ clase:'Bajo', rec:'Reducir pantallas antes de dormir.' } },
+
+  // Reglas orientadas a MEDIO bienestar
+  { if:{ suenio:'suficiente', alimentacion:'media' }, then:{ clase:'Medio', rec:'Mantener hábitos y mejorar calidad de comidas.' } },
+  { if:{ ejercicio:'poco', estres:'medio' }, then:{ clase:'Medio', rec:'Agregar 2-3 sesiones cortas de ejercicio.' } },
+  { if:{ hidratacion:'adecuada', pantalla:'moderada' }, then:{ clase:'Medio', rec:'Pequeñas mejoras: sueño y dieta.' } },
+  { if:{ suenio:'suficiente', ejercicio:'regular' }, then:{ clase:'Medio', rec:'Buen ritmo. Ajustar horarios de sueño.' } },
+
+  // Reglas orientadas a ALTO bienestar
+  { if:{ suenio:'suficiente', alimentacion:'buena', ejercicio:'regular' }, then:{ clase:'Alto', rec:'Excelente: conservar rutina y variarla.' } },
+  { if:{ hidratacion:'adecuada', estres:'bajo' }, then:{ clase:'Alto', rec:'Estado sano. Mantener hidratación y descanso.' } },
+  { if:{ pantalla:'baja', suenio:'mucho' }, then:{ clase:'Alto', rec:'Recuperación notable. Mantener hábito.' } },
+  { if:{ ejercicio:'mucho', alimentacion:'buena' }, then:{ clase:'Alto', rec:'Gran condición física: controlar sobreentrenamiento.' } },
+
+  // Reglas orientadas a EXCELENTE bienestar
+  { if:{ suenio:'mucho', alimentacion:'buena', ejercicio:'mucho', estres:'bajo' }, then:{ clase:'Excelente', rec:'Estado óptimo. Mantener y detectar señales de fatiga.' } },
+  { if:{ suenio:'mucho', hidratacion:'excelente' }, then:{ clase:'Excelente', rec:'Gran recuperación y equilibrio hídrico.' } },
+  { if:{ ejercicio:'regular', alimentacion:'buena', estres:'bajo' }, then:{ clase:'Excelente', rec:'Muy bien: equilibrio entre ejercicio y descanso.' } },
+
+  // Reglas más específicas / combinaciones (para llegar a 24)
+  { if:{ alimentacion:'mala', estres:'alto', ejercicio:'nada' }, then:{ clase:'Bajo', rec:'Intervención: consultar nutricionista y actividad ligera.' } },
+  { if:{ suenio:'suficiente', estres:'alto' }, then:{ clase:'Medio', rec:'Trabajar manejo de estrés (mindfulness).' } },
+  { if:{ pantalla:'alta', alimentacion:'media' }, then:{ clase:'Medio', rec:'Reducir pantallas y mejorar comidas.' } },
+  { if:{ hidratacion:'deficiente', estres:'medio' }, then:{ clase:'Bajo', rec:'Hidratate y reduce estimulantes (café).' } },
+  { if:{ ejercicio:'poco', hidratacion:'excelente' }, then:{ clase:'Medio', rec:'Aumentar actividad aeróbica suave.' } },
+  { if:{ ejercicio:'mucho', pantalla:'alta' }, then:{ clase:'Medio', rec:'Revisar sueño: exceso de pantalla puede afectar.' } },
+  { if:{ suenio:'muy_poco', ejercicio:'mucho' }, then:{ clase:'Bajo', rec:'Descanso prioritario; posible sobreentrenamiento.' } },
+  { if:{ alimentacion:'buena', estres:'medio', hidratacion:'adecuada' }, then:{ clase:'Alto', rec:'Buen estado, ajustar control de estrés.' } },
+  { if:{ pantalla:'baja', alimentacion:'buena', suenio:'suficiente' }, then:{ clase:'Alto', rec:'Estás en buen camino: variá el entrenamiento.' } }
+];
+// RULES length check (should be 24)
+console.assert(RULES.length >= 20, "Se requieren al menos 20 reglas.");
+
+// --- Motor de inferencia Mamdani (simplificado didáctico) ---
+function fuzzifyAll(values){
+  // returns object: { var: {linguistic: degree, ...}, ... }
+  const res = {};
+  for(const v in values){
+    res[v] = {};
+    const mfs = MF[v];
+    for(const label in mfs){
+      res[v][label] = Number(mfs[label](values[v]).toFixed(4));
+    }
+  }
+  return res;
+}
+
+function evaluateRules(fuzzyInputs){
+  // For each rule compute firing strength = min(deg of each condition)
+  const evaluated = RULES.map((r, idx) => {
+    const conds = r.if;
+    const degrees = [];
+    for(const varname in conds){
+      const tag = conds[varname];
+      const deg = (fuzzyInputs[varname] && fuzzyInputs[varname][tag]) || 0;
+      degrees.push(deg);
+    }
+    const firing = degrees.length ? Math.min(...degrees) : 0;
+    return { idx, rule: r, firing, degrees };
+  });
+  return evaluated;
+}
+
+function aggregateByClass(evaluated){
+  const agg = {};
+  const bestRule = {};
+  SALIDAS.forEach(s => { agg[s]=0; bestRule[s]=null; });
+  for(const e of evaluated){
+    const cls = e.rule.then.clase;
+    if(e.firing > agg[cls]){
+      agg[cls] = e.firing;
+      bestRule[cls] = e.rule;
+    }
+  }
+  return { agg, bestRule };
+}
+
+function defuzzifyScore(agg){
+  // Scales class activations to a score 0..100 using weights:
+  const weights = { 'Bajo': 15, 'Medio':45, 'Alto':75, 'Excelente':95 };
+  let numerator = 0, denom = 0;
+  for(const c in agg){
+    const w = weights[c] || 50;
+    numerator += agg[c]*w;
+    denom += agg[c];
+  }
+  const score = denom ? (numerator/denom) : 0;
+  return Math.round(score);
+}
+
+// Helper: map score to label text (simple thresholds)
+function labelFromScore(score){
+  if(score < 30) return 'Bajo';
+  if(score < 55) return 'Medio';
+  if(score < 80) return 'Alto';
+  return 'Excelente';
+}
+
+// Run full inference
+function runInference(values){
+  const fuzzy = fuzzifyAll(values);
+  const evaluated = evaluateRules(fuzzy);
+  const { agg, bestRule } = aggregateByClass(evaluated);
+  const score = defuzzifyScore(agg);
+  // Determine top classes sorted
+  const ranking = Object.entries(agg).sort((a,b)=>b[1]-a[1]);
+  return { fuzzy, evaluated, agg, bestRule, score, ranking };
+}
+
+/* ========== UI interaction ========== */
+
+const calcBtn = $('#calc');
+const resetBtn = $('#reset');
+const gauge = $('#gauge');
+const gaugeNum = $('#gauge-num');
+const estado = $('#estado');
+const topTags = $('#top-tags');
+const recText = $('#rec-text');
+const ruleJust = $('#rule-just');
+const dbgPanel = $('#panelDebug');
+const dbgGrid = $('#dbg-grid');
+const log = $('#log');
+
+function readValues(){
+  return {
+    suenio: Number(inputs.suenio.value),
+    ejercicio: Number(inputs.ejercicio.value),
+    alimentacion: Number(inputs.alimentacion.value),
+    estres: Number(inputs.estres.value),
+    hidratacion: Number(inputs.hidratacion.value),
+    pantalla: Number(inputs.pantalla.value)
+  };
+}
+
+function prettyMFList(obj){
+  // returns html list of MF values
+  const lines = [];
+  for(const v in obj){
+    const items = Object.entries(obj[v]).map(([k,val]) => `${k}: ${val.toFixed(2)}`);
+    lines.push(`<div class="dbg"><b>${v}</b><br><small>${items.join(' · ')}</small></div>`);
+  }
+  return lines.join('');
+}
+
+function showResult(out){
+  gaugeNum.textContent = out.score;
+  // update conic gradient according to score
+  const pct = Math.min(100, Math.max(0, out.score));
+  gauge.style.background = `conic-gradient(var(--accent) 0 ${pct}%, #e6f7fb ${pct}% 100%)`;
+  const txt = labelFromScore(out.score);
+  estado.textContent = `Estado: ${txt} (${out.score})`;
+  topTags.innerHTML = out.ranking.slice(0,3).map(([c,deg]) => `<div class="tag">${c} ${(deg*100).toFixed(0)}%</div>`).join('');
+  // find principal rule (highest firing among all)
+  const principal = out.evaluated.slice().sort((a,b)=>b.firing-a.firing)[0];
+  if(principal && principal.firing > 0){
+    const conds = Object.entries(principal.rule.if).map(([k,v])=>`${k}=${v}`).join('  AND  ');
+    ruleJust.textContent = `Regla disparada: [${conds}] ⇒ ${principal.rule.then.clase} (fuerza ${principal.firing.toFixed(2)})`;
+    recText.textContent = principal.rule.then.rec;
+  } else {
+    ruleJust.textContent = 'Regla principal: ninguna regla activada fuertemente.';
+    recText.textContent = 'Recomendación general: equilibrá sueño, hidratación, dieta y actividad física.';
+  }
+
+  // debug panel
+  dbgGrid.innerHTML = prettyMFList(out.fuzzy);
+  dbgPanel.style.display = 'block';
+  // log (brief)
+  log.textContent = `Último análisis: ${new Date().toLocaleString()}`;
+}
+
+calcBtn.addEventListener('click', ()=>{
+  const vals = readValues();
+  const out = runInference(vals);
+  showResult(out);
+});
+
+resetBtn.addEventListener('click', ()=>{
+  // reset to defaults
+  inputs.suenio.value=7; inputs.ejercicio.value=2; inputs.alimentacion.value=6;
+  inputs.estres.value=4; inputs.hidratacion.value=1.8; inputs.pantalla.value=6;
+  Object.keys(inputs).forEach(k => inputs[k].dispatchEvent(new Event('input')));
+  gaugeNum.textContent='--';
+  gauge.style.background = `conic-gradient(#eee 0 100%)`;
+  estado.textContent='Estado: —';
+  topTags.innerHTML='';
+  recText.textContent='Usá "Analizar bienestar" para obtener sugerencias.';
+  ruleJust.textContent='Regla principal: —';
+  dbgPanel.style.display='none';
+  log.textContent='';
+});
+
+/* Inicial */
+Object.keys(inputs).forEach(k => inputs[k].dispatchEvent(new Event('input')));
+</script>
+</body>
+</html>
