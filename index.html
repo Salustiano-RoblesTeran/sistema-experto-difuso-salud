@@ -219,37 +219,37 @@ function trapezoid(a,b,c,d,x){
 // --- Definición de MFs por variable ---
 // dominio adaptado a cada variable
 const MF = {
-  suenio: {
-    muy_poco: x => trapezoid(0,0,3,5,x),
-    suficiente: x => triangle(4,6.5,9,x),
-    mucho: x => trapezoid(8,10,12,12,x)
-  },
-  ejercicio: {
-    nada: x => trapezoid(0,0,0,1,x),
-    poco: x => triangle(0.5,1.5,3,x),
-    regular: x => triangle(2,3.5,5,x),
-    mucho: x => trapezoid(4.5,5.5,7,7,x)
-  },
-  alimentacion: {
-    mala: x => trapezoid(1,1,3,4.5,x),
-    media: x => triangle(3.5,5.5,7.5,x),
-    buena: x => trapezoid(6.5,8.5,10,10,x)
-  },
-  estres: {
-    bajo: x => trapezoid(1,1,2.5,4,x),
-    medio: x => triangle(3.5,5.5,7.5,x),
-    alto: x => trapezoid(6.5,8.5,10,10,x)
-  },
-  hidratacion: {
-    deficiente: x => trapezoid(0,0,0.7,1.2,x),
-    adecuada: x => triangle(0.9,1.8,2.6,x),
-    excelente: x => trapezoid(2.4,2.8,4,4,x)
-  },
-  pantalla: {
-    baja: x => trapezoid(0,0,1.5,3,x),
-    moderada: x => triangle(2.5,5,7.5,x),
-    alta: x => trapezoid(6.5,9,16,16,x)
-  }
+suenio: {
+muy_poco: x => trapezoid(-0.1,0,3,5,x),
+suficiente: x => triangle(4,6.5,9,x),
+mucho: x => trapezoid(8,10,12,12.1,x)
+},
+ejercicio: {
+nada: x => trapezoid(-0.1,0,0,1,x),
+poco: x => triangle(0.5,1.5,3,x),
+regular: x => triangle(2,3.5,5,x),
+mucho: x => trapezoid(4.5,5.5,7,7.1,x)
+},
+alimentacion: {
+mala: x => trapezoid(0.9,1,3,4.5,x),
+media: x => triangle(3.5,5.5,7.5,x),
+buena: x => trapezoid(6.5,8.5,10,10.1,x)
+},
+estres: {
+bajo: x => trapezoid(0.9,1,2.5,4,x),
+medio: x => triangle(3.5,5.5,7.5,x),
+alto: x => trapezoid(6.5,8.5,10,10.1,x)
+},
+hidratacion: {
+deficiente: x => trapezoid(-0.1,0,0.7,1.2,x),
+adecuada: x => triangle(0.9,1.8,2.6,x),
+excelente: x => trapezoid(2.4,2.8,4,4.1,x)
+},
+pantalla: {
+baja: x => trapezoid(-0.1,0,1.5,3,x),
+moderada: x => triangle(2.5,5,7.5,x),
+alta: x => trapezoid(6.5,9,16,16.1,x)
+}
 };
 
 // --- Salidas difusas (clases de bienestar) ---
